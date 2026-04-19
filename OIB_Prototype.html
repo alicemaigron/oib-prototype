@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OIB — Operator Intelligence Brief</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,400;0,500;1,400&family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F5F3EE;
+    --surface: #FFFFFF;
+    --ink: #111111;
+    --ink-2: #555550;
+    --ink-3: #999990;
+    --accent: #1B3FD8;
+    --accent-lt: #E8EDFC;
+    --warn: #D44C2D;
+    --warn-lt: #FDF0ED;
+    --ok: #2A7D4F;
+    --ok-lt: #E8F5EE;
+    --border: #E2DDD6;
+    --mono: 'DM Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+    --display: 'Syne', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── NAV ── */
+  nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 40px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .nav-logo {
+    font-family: var(--display);
+    font-weight: 800; font-size: 17px; letter-spacing: -0.5px;
+    color: var(--ink);
+  }
+  .nav-logo span { color: var(--accent); }
+  .nav-meta {
+    font-family: var(--mono); font-size: 11px;
+    color: var(--ink-3); letter-spacing: 0.5px;
+  }
+  .nav-pill {
+    background: var(--accent); color: #fff;
+    border: none; cursor: pointer;
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.5px;
+    padding: 6px 16px; border-radius: 2px;
+    transition: opacity 0.15s;
+  }
+  .nav-pill:hover { opacity: 0.82; }
+
+  /* ── LAYOUT ── */
+  .shell {
+    max-width: 960px; margin: 0 auto;
+    padding: 48px 40px;
+  }
+
+  /* ── UPLOAD SCREEN ── */
+  #upload-screen { animation: fadeUp 0.4s ease both; }
+
+  .eyebrow {
+    font-family: var(--mono); font-size: 11px;
+    color: var(--accent); letter-spacing: 1px;
+    text-transform: uppercase; margin-bottom: 12px;
+  }
+  h1 {
+    font-family: var(--display); font-size: 44px;
+    font-weight: 800; line-height: 1.08; letter-spacing: -1.5px;
+    color: var(--ink); margin-bottom: 16px;
+  }
+  .sub {
+    font-size: 16px; color: var(--ink-2);
+    max-width: 520px; line-height: 1.7; margin-bottom: 40px;
+  }
+
+  .upload-zone {
+    border: 1.5px dashed var(--border);
+    border-radius: 4px; background: var(--surface);
+    padding: 56px 40px; text-align: center;
+    cursor: pointer; transition: border-color 0.2s, background 0.2s;
+    margin-bottom: 32px;
+  }
+  .upload-zone:hover, .upload-zone.dragover {
+    border-color: var(--accent); background: var(--accent-lt);
+  }
+  .upload-icon {
+    width: 48px; height: 48px; margin: 0 auto 16px;
+    opacity: 0.35;
+  }
+  .upload-zone p { color: var(--ink-2); font-size: 14px; }
+  .upload-zone strong { color: var(--ink); }
+  #file-input { display: none; }
+
+  .or-row {
+    display: flex; align-items: center; gap: 16px;
+    margin-bottom: 28px; color: var(--ink-3); font-size: 13px;
+  }
+  .or-row::before, .or-row::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+
+  .demo-btn {
+    width: 100%; padding: 14px;
+    background: var(--ink); color: #fff;
+    border: none; cursor: pointer;
+    font-family: var(--display); font-size: 15px; font-weight: 700;
+    border-radius: 3px; letter-spacing: -0.3px;
+    transition: background 0.15s;
+  }
+  .demo-btn:hover { background: var(--accent); }
+
+  .format-note {
+    margin-top: 24px; padding: 16px 20px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 3px; font-size: 13px; color: var(--ink-2);
+  }
+  .format-note code {
+    font-family: var(--mono); font-size: 12px;
+    background: var(--bg); padding: 1px 6px; border-radius: 2px;
+  }
+
+  /* ── LOADING ── */
+  #loading-screen {
+    display: none; text-align: center;
+    padding: 120px 40px; animation: fadeUp 0.3s ease both;
+  }
+  .spinner {
+    width: 36px; height: 36px; margin: 0 auto 28px;
+    border: 2.5px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  .loading-label {
+    font-family: var(--mono); font-size: 12px;
+    color: var(--ink-3); letter-spacing: 0.5px;
+  }
+  .loading-steps { margin-top: 20px; }
+  .loading-step {
+    font-size: 13px; color: var(--ink-3);
+    padding: 4px 0; transition: color 0.3s;
+  }
+  .loading-step.active { color: var(--accent); font-weight: 500; }
+  .loading-step.done { color: var(--ok); }
+
+  /* ── BRIEF SCREEN ── */
+  #brief-screen { display: none; animation: fadeUp 0.4s ease both; }
+
+  .brief-header {
+    display: flex; align-items: flex-start;
+    justify-content: space-between; gap: 24px;
+    margin-bottom: 40px; padding-bottom: 32px;
+    border-bottom: 1px solid var(--border);
+  }
+  .brief-header h2 {
+    font-family: var(--display); font-size: 30px;
+    font-weight: 800; letter-spacing: -0.8px; line-height: 1.1;
+    margin-bottom: 6px;
+  }
+  .brief-date {
+    font-family: var(--mono); font-size: 11px;
+    color: var(--ink-3); letter-spacing: 0.5px;
+  }
+  .reset-btn {
+    background: none; border: 1px solid var(--border);
+    padding: 8px 16px; border-radius: 2px; cursor: pointer;
+    font-family: var(--mono); font-size: 11px; color: var(--ink-2);
+    white-space: nowrap; transition: border-color 0.15s;
+    flex-shrink: 0;
+  }
+  .reset-btn:hover { border-color: var(--ink); color: var(--ink); }
+
+  /* ── METRICS ROW ── */
+  .metrics-row {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+    margin-bottom: 40px;
+  }
+  .metric-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 3px; padding: 18px 20px;
+  }
+  .metric-label {
+    font-family: var(--mono); font-size: 10px;
+    color: var(--ink-3); letter-spacing: 0.8px;
+    text-transform: uppercase; margin-bottom: 8px;
+  }
+  .metric-value {
+    font-family: var(--display); font-size: 26px;
+    font-weight: 800; letter-spacing: -0.8px; color: var(--ink);
+  }
+  .metric-delta {
+    font-size: 12px; margin-top: 4px;
+    font-family: var(--mono);
+  }
+  .delta-up { color: var(--ok); }
+  .delta-down { color: var(--warn); }
+  .delta-flat { color: var(--ink-3); }
+
+  /* ── SECTION LABEL ── */
+  .section-label {
+    font-family: var(--mono); font-size: 10px;
+    letter-spacing: 1.2px; text-transform: uppercase;
+    color: var(--ink-3); margin-bottom: 16px;
+  }
+
+  /* ── ACTION CARDS ── */
+  .action-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 3px; margin-bottom: 12px;
+    overflow: hidden; transition: box-shadow 0.15s;
+  }
+  .action-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.06); }
+
+  .action-header {
+    display: flex; align-items: stretch; cursor: pointer;
+  }
+  .action-rank {
+    display: flex; align-items: center; justify-content: center;
+    width: 52px; flex-shrink: 0;
+    font-family: var(--display); font-weight: 800; font-size: 22px;
+    color: #fff;
+  }
+  .rank-1 { background: var(--warn); }
+  .rank-2 { background: var(--accent); }
+  .rank-3 { background: var(--ink-2); }
+
+  .action-summary {
+    flex: 1; padding: 18px 20px;
+    border-right: 1px solid var(--border);
+  }
+  .action-title {
+    font-family: var(--display); font-weight: 700;
+    font-size: 16px; letter-spacing: -0.3px;
+    margin-bottom: 4px; color: var(--ink);
+  }
+  .action-trigger {
+    font-size: 13px; color: var(--ink-2); font-style: italic;
+  }
+
+  .action-impact {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 0 24px; flex-shrink: 0;
+    gap: 4px;
+  }
+  .impact-value {
+    font-family: var(--display); font-weight: 800;
+    font-size: 20px; color: var(--ink); letter-spacing: -0.5px;
+  }
+  .impact-label {
+    font-family: var(--mono); font-size: 10px;
+    color: var(--ink-3); letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .action-chevron {
+    display: flex; align-items: center; padding: 0 16px;
+    color: var(--ink-3); font-size: 18px; cursor: pointer;
+    transition: transform 0.2s;
+  }
+  .action-card.open .action-chevron { transform: rotate(90deg); }
+
+  .action-body {
+    display: none; border-top: 1px solid var(--border);
+    padding: 24px 28px;
+    animation: fadeUp 0.2s ease both;
+  }
+  .action-card.open .action-body { display: block; }
+
+  .action-body-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 24px;
+  }
+  .ab-section h4 {
+    font-family: var(--mono); font-size: 10px;
+    letter-spacing: 1px; text-transform: uppercase;
+    color: var(--ink-3); margin-bottom: 10px;
+  }
+  .ab-section p { font-size: 14px; color: var(--ink-2); line-height: 1.65; }
+
+  .data-chip {
+    display: inline-block; font-family: var(--mono);
+    font-size: 12px; padding: 3px 10px;
+    border-radius: 2px; margin: 3px 3px 3px 0;
+  }
+  .chip-warn { background: var(--warn-lt); color: var(--warn); }
+  .chip-ok   { background: var(--ok-lt);   color: var(--ok);   }
+  .chip-blue { background: var(--accent-lt); color: var(--accent); }
+  .chip-gray { background: var(--bg); color: var(--ink-2); border: 1px solid var(--border); }
+
+  .confidence-bar {
+    height: 4px; background: var(--border); border-radius: 2px;
+    margin-top: 8px; overflow: hidden;
+  }
+  .confidence-fill {
+    height: 100%; border-radius: 2px; background: var(--accent);
+    transition: width 0.6s ease;
+  }
+  .confidence-label {
+    font-family: var(--mono); font-size: 11px;
+    color: var(--ink-3); margin-top: 4px;
+  }
+
+  /* ── BRAND TABLE ── */
+  .brand-table {
+    width: 100%; border-collapse: collapse;
+    font-size: 13px; margin-top: 24px;
+  }
+  .brand-table th {
+    font-family: var(--mono); font-size: 10px;
+    letter-spacing: 0.8px; text-transform: uppercase;
+    color: var(--ink-3); text-align: left;
+    padding: 8px 12px; border-bottom: 1px solid var(--border);
+    font-weight: 400;
+  }
+  .brand-table td {
+    padding: 12px 12px; border-bottom: 1px solid var(--border);
+    color: var(--ink-2); vertical-align: middle;
+  }
+  .brand-table tr:last-child td { border-bottom: none; }
+  .brand-name {
+    font-family: var(--display); font-weight: 700;
+    font-size: 14px; color: var(--ink);
+  }
+  .status-dot {
+    display: inline-block; width: 7px; height: 7px;
+    border-radius: 50%; margin-right: 6px;
+  }
+  .dot-warn { background: var(--warn); }
+  .dot-ok   { background: var(--ok); }
+  .dot-gray { background: var(--ink-3); }
+
+  /* ── SHADOW MODE BANNER ── */
+  .shadow-banner {
+    background: #FFF8E8; border: 1px solid #F0D080;
+    border-radius: 3px; padding: 14px 20px;
+    font-size: 13px; color: #7A5C00;
+    margin-bottom: 32px; display: flex; gap: 12px; align-items: flex-start;
+  }
+  .shadow-banner strong { font-weight: 600; }
+
+  /* ── FOOTER ── */
+  .brief-footer {
+    margin-top: 48px; padding-top: 24px;
+    border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: var(--mono); font-size: 11px; color: var(--ink-3);
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 680px) {
+    nav { padding: 14px 20px; }
+    .shell { padding: 32px 20px; }
+    h1 { font-size: 32px; }
+    .metrics-row { grid-template-columns: repeat(2, 1fr); }
+    .action-body-grid { grid-template-columns: 1fr; }
+    .brief-header { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">OIB<span>.</span></div>
+  <div class="nav-meta">OPERATOR INTELLIGENCE BRIEF · PROTOTYPE v0.1</div>
+  <button class="nav-pill" onclick="runDemo()">↗ LOAD DEMO</button>
+</nav>
+
+<div class="shell">
+
+  <!-- UPLOAD SCREEN -->
+  <div id="upload-screen">
+    <div class="eyebrow">Weekly decision intelligence</div>
+    <h1>Stop spending<br>Mondays in Excel.</h1>
+    <p class="sub">Upload your weekly order export and get a ranked brief — three actions, supporting data, plain-language reasoning. Built for multi-brand cloud kitchen operators.</p>
+
+    <div class="upload-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+      <svg class="upload-icon" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="8" y="12" width="32" height="28" rx="2" stroke="currentColor" stroke-width="2.5"/>
+        <path d="M24 20v12M19 25l5-5 5 5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M16 12V10a2 2 0 012-2h12a2 2 0 012 2v2" stroke="currentColor" stroke-width="2.5"/>
+      </svg>
+      <p><strong>Drop your CSV here</strong> or click to browse</p>
+      <p style="margin-top:6px; font-size:12px; color: var(--ink-3);">Zomato / Swiggy weekly export · max 5MB</p>
+    </div>
+    <input type="file" id="file-input" accept=".csv" onchange="handleFile(this)">
+
+    <div class="or-row">or</div>
+    <button class="demo-btn" onclick="runDemo()">Run demo with Khameera data →</button>
+
+    <div class="format-note">
+      <strong>Expected columns:</strong> <code>date</code>, <code>brand</code>, <code>orders</code>, <code>gross_value</code>, <code>discount</code>, <code>ad_spend</code>, <code>mealtime</code> — or upload anything and we'll try to map it.
+    </div>
+  </div>
+
+  <!-- LOADING SCREEN -->
+  <div id="loading-screen">
+    <div class="spinner"></div>
+    <div class="loading-label">PROCESSING</div>
+    <div class="loading-steps" id="loading-steps">
+      <div class="loading-step" id="step-0">Parsing CSV and normalising to net commissionable value...</div>
+      <div class="loading-step" id="step-1">Running anomaly detection across brands × mealtimes × items...</div>
+      <div class="loading-step" id="step-2">Computing discount elasticity and ad spend ROI...</div>
+      <div class="loading-step" id="step-3">Generating ranked action brief via LLM...</div>
+      <div class="loading-step" id="step-4">Scoring confidence and preparing output...</div>
+    </div>
+  </div>
+
+  <!-- BRIEF SCREEN -->
+  <div id="brief-screen">
+
+    <div class="shadow-banner">
+      <span>⚠</span>
+      <div><strong>Shadow mode — Week 1 of 4.</strong> This brief shows what OIB would have recommended. Compare with your own calls this week. After 4 weeks, trust scores will reflect your override patterns.</div>
+    </div>
+
+    <div class="brief-header">
+      <div>
+        <h2>Weekly Brief<br>Khameera Group</h2>
+        <div class="brief-date">W/E 13 APRIL 2026 · GENERATED MONDAY 06:47</div>
+      </div>
+      <button class="reset-btn" onclick="reset()">← Upload new data</button>
+    </div>
+
+    <!-- METRICS -->
+    <div class="metrics-row">
+      <div class="metric-card">
+        <div class="metric-label">Net Revenue</div>
+        <div class="metric-value">₹2.14L</div>
+        <div class="metric-delta delta-down">↓ 11% vs. 4-week avg</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Total Orders</div>
+        <div class="metric-value">684</div>
+        <div class="metric-delta delta-down">↓ 8% vs. 4-week avg</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Avg Discount Depth</div>
+        <div class="metric-value">27%</div>
+        <div class="metric-delta delta-up">↑ 6pp vs. last week</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Combined Ad Spend</div>
+        <div class="metric-value">₹18.4K</div>
+        <div class="metric-delta delta-flat">→ On budget</div>
+      </div>
+    </div>
+
+    <!-- ACTIONS -->
+    <div class="section-label">Top 3 actions this week</div>
+
+    <!-- ACTION 1 -->
+    <div class="action-card" id="card-1">
+      <div class="action-header" onclick="toggleCard(1)">
+        <div class="action-rank rank-1">1</div>
+        <div class="action-summary">
+          <div class="action-title">Reduce discount depth on Dirty Burger — lunch only</div>
+          <div class="action-trigger">Discount elasticity negative: you're giving away margin with no incremental orders</div>
+        </div>
+        <div class="action-impact">
+          <div class="impact-value">₹8.2K</div>
+          <div class="impact-label">est. weekly recovery</div>
+        </div>
+        <div class="action-chevron">›</div>
+      </div>
+      <div class="action-body">
+        <div class="action-body-grid">
+          <div class="ab-section">
+            <h4>What triggered this</h4>
+            <p>Dirty Burger ran a 40% discount on lunch (11am–3pm) all week. Orders in that window: <strong>47</strong> — versus a 4-week baseline of <strong>49</strong> at 25% discount. You gave away an extra 15pp of margin for −2 orders. Elasticity coefficient: <strong>−0.08</strong> (inelastic — demand is not responding to price).</p>
+            <div style="margin-top:12px;">
+              <span class="data-chip chip-warn">Elasticity: −0.08</span>
+              <span class="data-chip chip-warn">Discount lift: −4%</span>
+              <span class="data-chip chip-gray">Baseline orders: 49</span>
+              <span class="data-chip chip-gray">This week: 47</span>
+            </div>
+          </div>
+          <div class="ab-section">
+            <h4>Recommended action</h4>
+            <p>Drop Dirty Burger lunch discount from 40% → 25% next week. Monitor conversion rate for 5 days before concluding. If orders hold flat, the category is price-inelastic at lunch — the discount is pure margin leak.</p>
+            <div style="margin-top:16px;">
+              <h4>Confidence</h4>
+              <div class="confidence-bar"><div class="confidence-fill" style="width:82%"></div></div>
+              <div class="confidence-label">82% — 5 weeks of data, stable baseline</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACTION 2 -->
+    <div class="action-card" id="card-2">
+      <div class="action-header" onclick="toggleCard(2)">
+        <div class="action-rank rank-2">2</div>
+        <div class="action-summary">
+          <div class="action-title">Investigate Khameera conversion drop — Saturday dinner</div>
+          <div class="action-trigger">Listing views up 18%, orders flat — something is breaking between click and checkout</div>
+        </div>
+        <div class="action-impact">
+          <div class="impact-value">−18%</div>
+          <div class="impact-label">conv. rate drop</div>
+        </div>
+        <div class="action-chevron">›</div>
+      </div>
+      <div class="action-body">
+        <div class="action-body-grid">
+          <div class="ab-section">
+            <h4>What triggered this</h4>
+            <p>Khameera's Saturday dinner listing received <strong>312 views</strong> (↑18% vs. 4-week avg) but only <strong>41 orders</strong> — a conversion rate of <strong>13.1%</strong>, versus a baseline of <strong>22.4%</strong>. This is a 9.3pp single-week drop. Platform ranking appears stable (ad impressions normal). The problem is on the listing itself.</p>
+            <div style="margin-top:12px;">
+              <span class="data-chip chip-warn">Conv. rate: 13.1%</span>
+              <span class="data-chip chip-gray">Baseline: 22.4%</span>
+              <span class="data-chip chip-blue">Views: ↑18%</span>
+            </div>
+          </div>
+          <div class="ab-section">
+            <h4>Recommended action</h4>
+            <p>Check whether any menu items were unavailable or incorrectly priced on Saturday evening. Review the last customer ratings from that window — a cluster of low scores can suppress ordering intent. If nothing shows up, test updating the hero image and item descriptions for the dinner menu.</p>
+            <div style="margin-top:16px;">
+              <h4>Confidence</h4>
+              <div class="confidence-bar"><div class="confidence-fill" style="width:71%"></div></div>
+              <div class="confidence-label">71% — one-week anomaly, cause unconfirmed</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACTION 3 -->
+    <div class="action-card" id="card-3">
+      <div class="action-header" onclick="toggleCard(3)">
+        <div class="action-rank rank-3">3</div>
+        <div class="action-summary">
+          <div class="action-title">Reallocate All About Chicken ad budget to peak hours only</div>
+          <div class="action-trigger">Ad spend running 24/7 — 61% of spend falls in windows with below-average conversion</div>
+        </div>
+        <div class="action-impact">
+          <div class="impact-value">₹4.1K</div>
+          <div class="impact-label">est. wasted spend</div>
+        </div>
+        <div class="action-chevron">›</div>
+      </div>
+      <div class="action-body">
+        <div class="action-body-grid">
+          <div class="ab-section">
+            <h4>What triggered this</h4>
+            <p>All About Chicken spent <strong>₹6,800</strong> on ads this week on an always-on schedule. Mapping spend against hourly conversion shows that <strong>61% of budget</strong> (≈₹4,150) ran during windows where conversion was &lt;12% — well below the brand's 19% average. Peak windows (12–2pm, 7–9pm) are underserved.</p>
+            <div style="margin-top:12px;">
+              <span class="data-chip chip-warn">Off-peak spend: 61%</span>
+              <span class="data-chip chip-gray">Off-peak conv: &lt;12%</span>
+              <span class="data-chip chip-ok">Peak conv: 19%+</span>
+            </div>
+          </div>
+          <div class="ab-section">
+            <h4>Recommended action</h4>
+            <p>Restrict All About Chicken ads to 11am–2:30pm and 6:30–9:30pm. Maintain the same weekly budget — do not increase — and observe cost-per-order change over two weeks. Expected outcome: same or higher orders at lower effective CPO.</p>
+            <div style="margin-top:16px;">
+              <h4>Confidence</h4>
+              <div class="confidence-bar"><div class="confidence-fill" style="width:76%"></div></div>
+              <div class="confidence-label">76% — 4 weeks of consistent hourly pattern</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BRAND OVERVIEW -->
+    <div style="margin-top: 44px;">
+      <div class="section-label">Brand overview — week ending 13 Apr</div>
+      <table class="brand-table">
+        <thead>
+          <tr>
+            <th>Brand</th>
+            <th>Net orders</th>
+            <th>Net revenue</th>
+            <th>Avg discount</th>
+            <th>vs. baseline</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><div class="brand-name">Khameera</div>Artisanal pizza</td>
+            <td>287</td>
+            <td>₹98,400</td>
+            <td>22%</td>
+            <td class="delta-down">↓ 14%</td>
+            <td><span class="status-dot dot-warn"></span>Needs attention</td>
+          </tr>
+          <tr>
+            <td><div class="brand-name">Dirty Burger</div>Gourmet burgers</td>
+            <td>194</td>
+            <td>₹62,200</td>
+            <td>40%</td>
+            <td class="delta-down">↓ 7%</td>
+            <td><span class="status-dot dot-warn"></span>Discount issue</td>
+          </tr>
+          <tr>
+            <td><div class="brand-name">All About Chicken</div>Grilled chicken</td>
+            <td>143</td>
+            <td>₹38,700</td>
+            <td>18%</td>
+            <td class="delta-flat">→ Flat</td>
+            <td><span class="status-dot dot-gray"></span>Ad inefficiency</td>
+          </tr>
+          <tr>
+            <td><div class="brand-name">Grlld</div>Healthy meals</td>
+            <td>60</td>
+            <td>₹14,900</td>
+            <td>10%</td>
+            <td class="delta-up">↑ 4%</td>
+            <td><span class="status-dot dot-ok"></span>On track</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="brief-footer">
+      <span>OIB v0.1 · PROTOTYPE · Data is simulated for demonstration</span>
+      <span>Next brief: Mon 20 Apr · 06:47</span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // Drag and drop
+  const zone = document.getElementById('drop-zone');
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault(); zone.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file) processFile(file.name);
+  });
+
+  function handleFile(input) {
+    if (input.files[0]) processFile(input.files[0].name);
+  }
+
+  function processFile(name) { runLoadingSequence(); }
+
+  function runDemo() { runLoadingSequence(); }
+
+  function runLoadingSequence() {
+    document.getElementById('upload-screen').style.display = 'none';
+    const loading = document.getElementById('loading-screen');
+    loading.style.display = 'block';
+
+    const steps = [0,1,2,3,4];
+    const delays = [0, 900, 1800, 2700, 3400];
+    const finishAt = 4400;
+
+    steps.forEach((i, idx) => {
+      setTimeout(() => {
+        if (idx > 0) document.getElementById('step-' + (i-1)).classList.replace('active','done');
+        document.getElementById('step-' + i).classList.add('active');
+      }, delays[idx]);
+    });
+
+    setTimeout(() => {
+      document.getElementById('step-4').classList.replace('active','done');
+    }, finishAt - 200);
+
+    setTimeout(() => {
+      loading.style.display = 'none';
+      const brief = document.getElementById('brief-screen');
+      brief.style.display = 'block';
+      // Animate confidence bars
+      setTimeout(() => {
+        document.querySelectorAll('.confidence-fill').forEach(el => {
+          const w = el.style.width; el.style.width = '0';
+          requestAnimationFrame(() => { el.style.width = w; });
+        });
+      }, 100);
+    }, finishAt);
+  }
+
+  function toggleCard(n) {
+    const card = document.getElementById('card-' + n);
+    card.classList.toggle('open');
+  }
+
+  function reset() {
+    document.getElementById('brief-screen').style.display = 'none';
+    document.getElementById('upload-screen').style.display = 'block';
+  }
+</script>
+</body>
+</html>
